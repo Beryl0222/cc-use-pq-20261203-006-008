@@ -1,0 +1,320 @@
+{
+  "book": "label-book",
+  "revision": 1,
+  "sources": [
+    {
+      "id": "inventory",
+      "title": "名录原卡",
+      "edition": 3
+    },
+    {
+      "id": "record",
+      "title": "重新开箱记录",
+      "edition": 1
+    }
+  ],
+  "entities": [
+    {
+      "id": "tide-work",
+      "kind": "work",
+      "names": {
+        "zh": [
+          "潮纹",
+          "潮纹印"
+        ],
+        "fr": [
+          "Marée",
+          "Sceau Marée"
+        ]
+      },
+      "sections": [
+        "seal"
+      ]
+    },
+    {
+      "id": "tide-work-2",
+      "kind": "work",
+      "names": {
+        "zh": [
+          "潮纹"
+        ],
+        "fr": [
+          "Marée"
+        ]
+      },
+      "sections": [
+        "other"
+      ]
+    },
+    {
+      "id": "collect",
+      "kind": "work",
+      "names": {
+        "zh": [
+          "暮云"
+        ],
+        "fr": [
+          "Nuage du soir"
+        ]
+      },
+      "sections": [
+        "stone"
+      ]
+    },
+    {
+      "id": "horizon",
+      "kind": "work",
+      "names": {
+        "zh": [
+          "雾岭"
+        ],
+        "fr": [
+          "Crête de brume"
+        ]
+      },
+      "sections": [
+        "stone"
+      ]
+    },
+    {
+      "id": "artisan",
+      "kind": "person",
+      "names": {
+        "zh": [
+          "罗岑"
+        ],
+        "fr": [
+          "Luo Cen"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "id": "artisan-alt",
+      "kind": "person",
+      "names": {
+        "zh": [
+          "容山"
+        ],
+        "fr": [
+          "Rong Shan"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "id": "oldname",
+      "kind": "person",
+      "names": {
+        "zh": [
+          "何舟"
+        ],
+        "fr": [
+          "Hé Zhou"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "id": "jade",
+      "kind": "material",
+      "names": {
+        "zh": [
+          "青玉"
+        ],
+        "fr": [
+          "jade vert",
+          "jadéite"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "id": "sandstone",
+      "kind": "material",
+      "names": {
+        "zh": [
+          "砂岩"
+        ],
+        "fr": [
+          "grès"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "id": "print",
+      "kind": "form",
+      "names": {
+        "zh": [
+          "成套印"
+        ],
+        "fr": [
+          "suite de sceaux"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "id": "sculpture",
+      "kind": "form",
+      "names": {
+        "zh": [
+          "圆雕"
+        ],
+        "fr": [
+          "ronde-bosse"
+        ]
+      },
+      "sections": []
+    }
+  ],
+  "facts": [
+    {
+      "id": "tide-author",
+      "work": "tide-work",
+      "predicate": "author",
+      "target": "artisan",
+      "polarity": "asserted",
+      "source": "inventory",
+      "quotation": "流水号 T 登记作者为罗岑"
+    },
+    {
+      "id": "tide-authored-denial",
+      "work": "tide-work",
+      "predicate": "author",
+      "target": "artisan-alt",
+      "polarity": "denied",
+      "source": "inventory",
+      "quotation": "流水号 T 并非容山作"
+    },
+    {
+      "id": "tide-form",
+      "work": "tide-work",
+      "predicate": "form",
+      "target": "print",
+      "polarity": "asserted",
+      "source": "inventory",
+      "quotation": "流水号 T 形制为成套印"
+    },
+    {
+      "id": "stone-material",
+      "work": "collect",
+      "predicate": "material",
+      "target": "jade",
+      "polarity": "asserted",
+      "source": "inventory",
+      "quotation": "流水号 S 由青玉制成"
+    },
+    {
+      "id": "stone-author",
+      "work": "collect",
+      "predicate": "author",
+      "target": "oldname",
+      "polarity": "asserted",
+      "source": "inventory",
+      "quotation": "流水号 S 登记作者为何舟"
+    },
+    {
+      "id": "stone-material-denial",
+      "work": "collect",
+      "predicate": "material",
+      "target": "sandstone",
+      "polarity": "denied",
+      "source": "record",
+      "quotation": "复核为青玉，未用砂岩"
+    },
+    {
+      "id": "horizon-form",
+      "work": "horizon",
+      "predicate": "form",
+      "target": "sculpture",
+      "polarity": "asserted",
+      "source": "record",
+      "quotation": "雾岭作为圆雕登记"
+    }
+  ],
+  "sections": [
+    {
+      "id": "stone",
+      "label": "石质与纹理"
+    },
+    {
+      "id": "seal",
+      "label": "成套篆印"
+    },
+    {
+      "id": "other",
+      "label": "借展示例"
+    }
+  ],
+  "passages": {
+    "zh": [
+      {
+        "id": "z1",
+        "section": "stone",
+        "text": "《暮云》材质为青玉。",
+        "required": true,
+        "voice": "catalogue"
+      },
+      {
+        "id": "z2",
+        "section": "stone",
+        "text": "《暮云》作者为何舟。",
+        "required": true,
+        "voice": "catalogue"
+      },
+      {
+        "id": "z3",
+        "section": "stone",
+        "text": "抛光之后，石色渐亮。",
+        "required": false,
+        "voice": "catalogue"
+      },
+      {
+        "id": "z4",
+        "section": "seal",
+        "text": "《潮纹》作者为罗岑。",
+        "required": true,
+        "voice": "catalogue"
+      },
+      {
+        "id": "z5",
+        "section": "seal",
+        "text": "《潮纹》形制为成套印。",
+        "required": true,
+        "voice": "catalogue"
+      }
+    ],
+    "fr": [
+      {
+        "id": "f1",
+        "section": "stone",
+        "text": "La matière de «Nuage du soir» est le jade vert.",
+        "required": true,
+        "voice": "catalogue"
+      },
+      {
+        "id": "f2",
+        "section": "stone",
+        "text": "«Nuage du soir» oeuvre de Hé Zhou.",
+        "required": true,
+        "voice": "catalogue"
+      },
+      {
+        "id": "f4",
+        "section": "seal",
+        "text": "«Marée» gravé par Luo Cen.",
+        "required": true,
+        "voice": "catalogue"
+      },
+      {
+        "id": "f5",
+        "section": "seal",
+        "text": "«Marée» classé comme suite de sceaux.",
+        "required": true,
+        "voice": "catalogue"
+      }
+    ]
+  }
+}
