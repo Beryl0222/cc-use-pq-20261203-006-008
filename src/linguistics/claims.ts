@@ -1,9 +1,10 @@
 
 import {
-  locate, predicates, targets, type Catalogue, type Fact, type Language,
+  locate, predicates, targets, type Catalogue, type ClaimLayer, type Fact, type Language,
   type Passage, type Polarity, type Predicate, type Source, type Span,
 } from '../contract/model.js';
-import {clauses, fold, type Clause, type Token} from './tokens.js';
+import {clauses, fold, foldedView, type Clause, type FoldedView, type Token} from './tokens.js';
+import {ObjectFactIndex, withinObjectSpans, type ObjectMention} from './objects.js';
 import type {Mention} from './link.js';
 
 export interface EvidenceFact {
@@ -26,17 +27,31 @@ export interface Claim {
   candidateWorks: string[];
   candidateValues: string[];
   evidence: EvidenceFact[];
+  /** 说法归属层：作品/原作层、具体实物层，或无法确定归属。 */
+  layer: ClaimLayer;
+  object: string | null;
+  objectCandidates: string[];
+  objectStatus: 'linked' | 'ambiguous' | 'unlocated' | 'none';
+  layerSource: 'title' | 'deictic' | 'object-name' | 'pair-anchor';
+  objectEvidence: EvidenceFact[];
+}
+
+/** author 与 maker 在实物层都指“把这件实物做出来的人”，跨语言核对时归为同一属性组。 */
+export function attributeGroup(predicate: Predicate): 'person' | 'material' | 'form' {
+  return predicate === 'author' || predicate === 'maker' ? 'person' : predicate;
 }
 
 type Recognizer = Record<Language, Record<Predicate, RegExp>>;
 const recognizers: Recognizer = {
   zh: {
     author: /作者(?:为|是)?|创作(?:者)?(?:为|是)?|雕刻者|由(?=.{1,35}(?:所刻|制作|创作))/gu,
-    material: /材质(?:为|是)?|用料(?:为|是)?|取材于|用.{1,12}制成/gu,
+    maker: /复刻(?:者|人)(?:为|是)?|复刻(?:为|是)|复制(?:者|人)(?:为|是)?|复制(?:为|是)|仿制(?:者|人)(?:为|是)?|摹刻(?:者|人)(?:为|是)?|(?:由|被)[^，。；]{0,16}(?:复刻|复制|仿制|摹刻)/gu,
+    material: /材质(?:为|是)?|用料(?:为|是)?|取材于|用.{1,12}制成|由.{0,12}制成/gu,
     form: /形制(?:为|是)?|类别(?:为|是)?|属于|登记为/gu,
   },
   fr: {
     author: /\b(?:auteur(?:\s*:\s*)?|sculpte[e]? par|grave[e]? par|realise[e]? par|oeuvre de)\b/gu,
+    maker: /\b(?:reproduit[e]? par|copie(?:e)? par|replique[e]? par)\b/gu,
     material: /\b(?:matiere|materiau|taille[e]? dans|fait[e]? de|compose[e]? de)\b/gu,
     form: /\b(?:forme|type|enregistre[e]? comme|classe[e]? comme)\b/gu,
   },
@@ -75,27 +90,6 @@ interface Marker {
   predicate: Predicate;
 }
 
-interface FoldedView {
-  text: string;
-  starts: number[];
-  ends: number[];
-}
-
-function foldedView(text: string, offset: number): FoldedView {
-  let value = '';
-  const starts: number[] = [];
-  const ends: number[] = [];
-  for (const part of text.matchAll(/(?:[^\p{M}]\p{M}*|\p{M}+)/gu)) {
-    const normalized = fold(part[0]);
-    value += normalized;
-    for (let i = 0; i < normalized.length; i++) {
-      starts.push(offset + part.index);
-      ends.push(offset + part.index + part[0].length);
-    }
-  }
-  return {text: value, starts, ends};
-}
-
 function markers(view: FoldedView, language: Language): Marker[] {
   return predicates.flatMap(predicate => {
     return Array.from(view.text.matchAll(recognizers[language][predicate]), lexical => ({lexical, predicate}));
@@ -127,7 +121,7 @@ function choices(items: Mention[], allowed: Set<string>): string[] {
   return [...candidates].sort();
 }
 
-function corroboration(passage: Passage, polarity: Polarity, facts: EvidenceFact[]): Claim['state'] {
+export function corroborate(passage: Passage, polarity: Polarity, facts: EvidenceFact[]): Claim['state'] {
   if (passage.voice === 'quotation' || polarity === 'uncertain') return 'reported';
   const same = facts.some(v => v.polarity === polarity);
   const opposite = facts.some(v => v.polarity !== polarity);
@@ -139,7 +133,9 @@ function corroboration(passage: Passage, polarity: Polarity, facts: EvidenceFact
 
 export class PredicateReader {
   private readonly idsByType = new Map<string, Set<string>>();
+  private readonly objectsById = new Map<string, Catalogue['objects'][number]>();
   readonly facts: FactIndex;
+  readonly objectFacts: ObjectFactIndex;
 
   constructor(catalogue: Catalogue) {
     for (const e of catalogue.entities) {
@@ -147,7 +143,9 @@ export class PredicateReader {
       group.add(e.id);
       this.idsByType.set(e.kind, group);
     }
+    for (const object of catalogue.objects) this.objectsById.set(object.id, object);
     this.facts = new FactIndex(catalogue);
+    this.objectFacts = new ObjectFactIndex(catalogue);
   }
 
   private readClause(
@@ -155,10 +153,12 @@ export class PredicateReader {
     language: Language,
     clause: Clause,
     mentions: readonly Mention[],
+    objectMentions: readonly ObjectMention[],
   ): Claim[] {
     const view = foldedView(clause.span.quote, clause.span.start);
     const found = markers(view, language);
     const local = within(mentions, clause.span);
+    const objectLocal = withinObjectSpans(objectMentions, clause.span);
     const workIds = this.idsByType.get('work') ?? new Set<string>();
     const result: Claim[] = [];
     for (const [i, marker] of found.entries()) {
@@ -166,6 +166,8 @@ export class PredicateReader {
       const markerEnd = view.ends[marker.lexical.index + marker.lexical[0].length - 1];
       // A work whose title contains a trigger contributes no predicate.
       if (local.some(m => m.span.start <= position && m.span.end >= markerEnd)) continue;
+      // 实物指称短语自身（如“…复制件”“la copie … dans la vitrine”）不是属性提示。
+      if (objectLocal.some(m => m.span.start <= position && m.span.end >= markerEnd)) continue;
       const previous = found[i - 1];
       const next = found[i + 1];
       const end = next ? view.starts[next.lexical.index] : clause.span.end;
@@ -173,30 +175,67 @@ export class PredicateReader {
       const inScope = local.filter(m => m.span.end <= end && m.span.start >= position);
       const owners = choices(local.filter(m => m.span.end <= position || m.span.start >= markerEnd), workIds);
       const values = choices(inScope, this.idsByType.get(targets[marker.predicate]) ?? new Set<string>());
-      const work = owners.length === 1 ? owners[0] : null;
+      const titleWork = owners.length === 1 ? owners[0] : null;
       const target = values.length === 1 ? values[0] : null;
       const polarity = disposition(passage.text.slice(start, end), language);
-      const evidence = work && target ? this.facts.for(work, marker.predicate, target) : [];
+
+      // 实物层归属：句中出现依槽位/名称定位的具体物件时，属性只对该实物核对。
+      const linkedObjects = objectLocal.filter(m => m.status === 'linked' && m.id !== null);
+      let objectId: string | null = null;
+      let objectCandidates: string[] = [];
+      let objectStatus: Claim['objectStatus'] = 'none';
+      let layer: ClaimLayer = 'work';
+      let layerSource: Claim['layerSource'] = 'title';
+      if (linkedObjects.length === 1) {
+        objectId = linkedObjects[0].id;
+        objectStatus = 'linked';
+        layer = 'object';
+        layerSource = linkedObjects[0].kind === 'name' ? 'object-name' : 'deictic';
+      } else if (objectLocal.length > 0) {
+        objectCandidates = [...new Set(objectLocal.flatMap(m => m.candidates))].sort();
+        objectStatus = linkedObjects.length > 1 || objectLocal.some(m => m.status === 'ambiguous')
+          ? 'ambiguous'
+          : 'unlocated';
+        layer = 'undetermined';
+      }
+      const objectRecord = objectId ? this.objectsById.get(objectId) : undefined;
+      const work = layer === 'object' && objectRecord ? objectRecord.work : titleWork;
+      const objectEvidence = layer === 'object' && objectId && target
+        ? this.objectFacts.forObject(objectId, marker.predicate, target)
+        : [];
+      const workEvidence = work && target ? this.facts.for(work, marker.predicate, target) : [];
+      const evidence = layer === 'object' ? objectEvidence : workEvidence;
+      const state: Claim['state'] = layer === 'undetermined'
+        ? 'unresolved'
+        : work && target ? corroborate(passage, polarity, evidence) : 'unresolved';
       result.push({
         work,
         predicate: marker.predicate,
         target,
         polarity,
-        state: work && target ? corroboration(passage, polarity, evidence) : 'unresolved',
+        state,
         passage: clause.span,
         signal: locate(passage.text, position, markerEnd),
-        workSpan: work ? local.find(m => m.candidates.includes(work))?.span ?? null : null,
+        workSpan: titleWork ? local.find(m => m.candidates.includes(titleWork))?.span ?? null : null,
         valueSpan: target ? inScope.find(m => m.candidates.includes(target))?.span ?? null : null,
         candidateWorks: owners,
         candidateValues: values,
         evidence,
+        layer,
+        object: objectId,
+        objectCandidates,
+        objectStatus,
+        layerSource,
+        objectEvidence,
       });
     }
     return result;
   }
 
-  read(passage: Passage, language: Language, tokens: readonly Token[], mentions: readonly Mention[]): Claim[] {
-    return clauses(passage.text, tokens).flatMap(clause => this.readClause(passage, language, clause, mentions));
+  read(passage: Passage, language: Language, tokens: readonly Token[],
+      mentions: readonly Mention[], objectMentions: readonly ObjectMention[] = []): Claim[] {
+    return clauses(passage.text, tokens).flatMap(clause =>
+      this.readClause(passage, language, clause, mentions, objectMentions));
   }
 }
 

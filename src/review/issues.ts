@@ -2,13 +2,15 @@
 import {hash} from '../contract/canonical.js';
 import {languages, type Language, type Passage, type Span} from '../contract/model.js';
 import type {ReadBook, Reading} from '../linguistics/analyse.js';
-import {claimCode, type Claim} from '../linguistics/claims.js';
+import {attributeGroup, claimCode, type Claim} from '../linguistics/claims.js';
 import type {SegmentPair} from '../matching/align.js';
+import {reconcilePairLayers} from './layers.js';
 
 export type IssueKind =
   'missing' | 'weak-pair' | 'different-work' | 'ambiguous-name' | 'unknown-scope' |
   'missing-fact' | 'opposed-fact' | 'unclear-fact' | 'conflicting-proofs' | 'translation-omission' |
-  'polarity-change' | 'voice-change';
+  'polarity-change' | 'voice-change' |
+  'object-missing-fact' | 'object-opposed-fact' | 'unclear-object' | 'object-mismatch';
 export type Severity = 'blocker' | 'attention';
 
 export interface Reference extends Span {
@@ -54,6 +56,10 @@ const detail: Record<IssueKind, string> = {
   'translation-omission': '配对另一侧没有同一作品属性的可确认说法。',
   'polarity-change': '同一说法在两边一侧肯定、另一侧否定。',
   'voice-change': '一侧使用名录事实口径，另一侧把内容列作引语。',
+  'object-missing-fact': '借展实物记录未就该具体物件的材料或复刻者给出证据。',
+  'object-opposed-fact': '实物记录与当前句对眼前物件的材料或复刻者说法相反。',
+  'unclear-object': '句中指称了展陈物件，但无法唯一确定是哪一件实物。',
+  'object-mismatch': '配对两边的题名虽吻合，指向的却不是同一件实物。',
 };
 
 function fingerprint(draft: DraftIssue, context: unknown): Issue {
@@ -71,6 +77,17 @@ const forClaim: Partial<Record<Claim['state'], IssueKind>> = {
   unresolved: 'unclear-fact',
   conflicting: 'conflicting-proofs',
 };
+
+/** 实物层说法使用实物专属问题；归属未定时按实物指称不清处理。 */
+function claimIssueKind(claim: Claim): IssueKind | undefined {
+  if (claim.layer === 'object') {
+    if (claim.state === 'unrecorded') return 'object-missing-fact';
+    if (claim.state === 'contradicted') return 'object-opposed-fact';
+    if (claim.state === 'unresolved') return 'unclear-object';
+  }
+  if (claim.layer === 'undetermined' && claim.state === 'unresolved') return 'unclear-object';
+  return forClaim[claim.state];
+}
 
 interface UtteranceClaim {
   claim: Claim;
@@ -92,7 +109,10 @@ function assertions(readings: Reading[]): UtteranceClaim[] {
 }
 
 function equivalentClaim(a: Claim, b: Claim): boolean {
-  return a.work === b.work && a.predicate === b.predicate && a.target === b.target;
+  // 作者/复刻者在实物层同属“制作者”属性组；且两边必须落在同一实物层对象上。
+  return a.work === b.work && a.target === b.target &&
+    attributeGroup(a.predicate) === attributeGroup(b.predicate) &&
+    (a.object ?? null) === (b.object ?? null);
 }
 
 export function inspect(readings: ReadBook, pairs: readonly SegmentPair[]): Issue[] {
@@ -100,6 +120,10 @@ export function inspect(readings: ReadBook, pairs: readonly SegmentPair[]): Issu
     zh: new Map(readings.zh.map(v => [v.passage.id, v])),
     fr: new Map(readings.fr.map(v => [v.passage.id, v])),
   };
+  // 先做配对实物锚点 reconcile：会把题名说法按配对锚点继承到具体实物，
+  // 并产出跨语言实物不一致行；同一输入重复调用幂等。
+  const layerRows = reconcilePairLayers(readings, pairs);
+  const layerByPair = new Map(layerRows.map(row => [row.pairId, row]));
   const issued = new Map<string, Issue>();
   for (const pair of pairs) {
     const members = {
@@ -131,6 +155,16 @@ export function inspect(readings: ReadBook, pairs: readonly SegmentPair[]): Issu
     }
     if (pair.score.mismatch) raise('different-work', pair.id, source,
       every.map(r => [...r.signal.works].sort()));
+    const layerRow = layerByPair.get(pair.id);
+    if (layerRow?.relation === 'different-object' && layerRow.mismatch) {
+      const objectRefs = layerRow.anchors.map(anchor => {
+        const reading = indexed[anchor.language].get(anchor.passage);
+        const passage = reading?.passage ?? every.find(r => r.language === anchor.language)!.passage;
+        return reference(anchor.language, passage, anchor.mention.span);
+      });
+      raise('object-mismatch', pair.id, objectRefs.length ? objectRefs : source, layerRow,
+        'blocker', layerRow.mismatch.objects);
+    }
     if (members.zh.length && members.fr.length) {
       const zhVoices = new Set(members.zh.map(r => r.passage.voice));
       const frVoices = new Set(members.fr.map(r => r.passage.voice));
@@ -148,7 +182,7 @@ export function inspect(readings: ReadBook, pairs: readonly SegmentPair[]): Issu
           mention.candidates);
       }
       for (const [ordinal, claim] of reading.claims.entries()) {
-        const kind = forClaim[claim.state];
+        const kind = claimIssueKind(claim);
         if (!kind) continue;
         const id = [language, passage.id, ordinal, claimCode(claim)].join(':');
         const severity = claim.state === 'unresolved' && passage.voice === 'quotation' ? 'attention' : 'blocker';

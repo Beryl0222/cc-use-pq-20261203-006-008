@@ -2,7 +2,8 @@
 import {
   defaultRules, entityKinds, languages, predicates, targets,
   type AlignmentRules, type Catalogue, type Entity, type Fact, type Language,
-  type Pairing, type Passage, type Section, type Source,
+  type Pairing, type Passage, type PhysicalObject, type ObjectFact, type Section,
+  type Source,
 } from './model.js';
 
 export function requireValue(condition: unknown, message: string): asserts condition {
@@ -143,6 +144,66 @@ function readFact(input: unknown, entities: Map<string, Entity>, sources: Set<st
   };
 }
 
+function readObjectNames(input: unknown): Record<Language, string[]> {
+  const names = shape(input, languages, [], '实物称呼');
+  const alias = (lang: Language) => unique(
+    entries(names[lang], '实物别名', 0, 24, item => text(item, '实物别名', 90)),
+    value => value.normalize('NFKC').toLowerCase(), '实物别名',
+  );
+  return {zh: alias('zh'), fr: alias('fr')};
+}
+
+function readObject(input: unknown, entities: Map<string, Entity>, sections: Set<string>,
+  sources: Set<string>): PhysicalObject {
+  const d = shape(input, ['id', 'role', 'work', 'names', 'display', 'evidence'], [], '实物条目');
+  const work = key(d.work, '实物所属作品');
+  requireValue(entities.get(work)?.kind === 'work', '实物须关联已登记作品');
+  const role = oneOf(d.role, ['original', 'copy'], '实物角色');
+  let display: PhysicalObject['display'] = null;
+  if (d.display !== null) {
+    const placement = shape(d.display, ['section', 'slot'], [], '展陈位置');
+    const section = key(placement.section, '展位展区');
+    requireValue(sections.has(section), '实物展位引用了未知展区');
+    display = {section, slot: key(placement.slot, '展位槽位')};
+  }
+  let evidence: PhysicalObject['evidence'] = null;
+  if (d.evidence !== null) {
+    const proof = shape(d.evidence, ['source', 'quotation'], [], '关系证据');
+    const source = key(proof.source, '借展来源');
+    requireValue(sources.has(source), '实物关系来源未登记');
+    evidence = {source, quotation: text(proof.quotation, '关系引文', 1500)};
+  }
+  return {
+    id: key(d.id, '实物条目'),
+    role,
+    work,
+    names: readObjectNames(d.names),
+    display,
+    evidence,
+  };
+}
+
+function readObjectFact(input: unknown, objects: Map<string, PhysicalObject>,
+  entities: Map<string, Entity>, sources: Set<string>): ObjectFact {
+  const d = shape(input, ['id', 'object', 'predicate', 'target', 'polarity', 'source', 'quotation'], [], '实物事实');
+  const object = key(d.object, '实物事实对象');
+  requireValue(objects.has(object), '实物事实须关联已登记实物');
+  const predicate = oneOf(d.predicate, predicates, '实物属性');
+  const target = key(d.target, '实物属性值');
+  const source = key(d.source, '实物事实来源');
+  requireValue(entities.get(target)?.kind === targets[predicate], '实物属性值类别不符');
+  requireValue(sources.has(source), '实物事实来源未登记');
+  return {
+    id: key(d.id, '实物事实'),
+    object,
+    predicate,
+    target,
+    polarity: oneOf(d.polarity, ['asserted', 'denied'], '实物事实极性'),
+    source,
+    quotation: text(d.quotation, '实物事实引文', 1500),
+  };
+}
+
 function readPassages(input: unknown, sections: Set<string>): Passage[] {
   let previous: string | undefined;
   const closed = new Set<string>();
@@ -166,7 +227,9 @@ function readPassages(input: unknown, sections: Set<string>): Passage[] {
 }
 
 export function readCatalogue(input: unknown): Catalogue {
-  const d = shape(input, ['book', 'revision', 'sources', 'entities', 'facts', 'sections', 'passages'], [], '册');
+  const d = shape(input,
+    ['book', 'revision', 'sources', 'entities', 'facts', 'sections', 'passages'],
+    ['objects', 'objectFacts'], '册');
   const sources = unique(entries(d.sources, '来源', 1, 450, readSource), s => s.id, '来源');
   const sections = unique(entries(d.sections, '展区', 1, 40, readSection), s => s.id, '展区');
   const scope = new Set(sections.map(s => s.id));
@@ -176,6 +239,11 @@ export function readCatalogue(input: unknown): Catalogue {
   const sourceSet = new Set(sources.map(s => s.id));
   const facts = unique(entries(d.facts, '事实', 0, 4500, item => readFact(item, entityMap, sourceSet)),
     item => item.id, '事实');
+  const objects = unique(entries(d.objects ?? [], '实物条目', 0, 900,
+    item => readObject(item, entityMap, scope, sourceSet)), item => item.id, '实物条目');
+  const objectMap = new Map(objects.map(v => [v.id, v]));
+  const objectFacts = unique(entries(d.objectFacts ?? [], '实物事实', 0, 4500,
+    item => readObjectFact(item, objectMap, entityMap, sourceSet)), item => item.id, '实物事实');
   const passages = shape(d.passages, languages, [], '讲述语言');
   return {
     book: key(d.book, '册编号'),
@@ -183,6 +251,8 @@ export function readCatalogue(input: unknown): Catalogue {
     sources,
     entities,
     facts,
+    objects,
+    objectFacts,
     sections,
     passages: {zh: readPassages(passages.zh, scope), fr: readPassages(passages.fr, scope)},
   };

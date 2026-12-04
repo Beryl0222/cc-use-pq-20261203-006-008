@@ -111,7 +111,8 @@ function usable(row: Resolution, edit: Decision): void {
     requireValue(row.state === 'accepted' || row.state === 'held', '目前没有可撤回的复核项：' + edit.issue);
   }
   if (edit.action === 'accept') {
-    requireValue(!(['missing', 'different-work', 'opposed-fact', 'polarity-change'] as const)
+    requireValue(!(['missing', 'different-work', 'opposed-fact', 'polarity-change',
+      'object-mismatch', 'object-opposed-fact'] as const)
       .some(kind => kind === row.issue.issue), '需修订原稿后重新分析：' + row.issue.issue);
   }
 }

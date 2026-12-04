@@ -13,6 +13,31 @@ export function fold(value: string): string {
   return value.normalize('NFKD').toLowerCase().replace(/\p{M}/gu, '');
 }
 
+export interface FoldedView {
+  text: string;
+  starts: number[];
+  ends: number[];
+}
+
+/**
+ * 把原文按“基础字符 + 组合记号”的字素簇折叠为匹配用文本，
+ * 同时记录每个折叠字符对应的原文半开区间，保证偏移回查仍是 UTF-16。
+ */
+export function foldedView(text: string, offset = 0): FoldedView {
+  let value = '';
+  const starts: number[] = [];
+  const ends: number[] = [];
+  for (const part of text.matchAll(/(?:[^\p{M}]\p{M}*|\p{M}+)/gu)) {
+    const normalized = fold(part[0]);
+    value += normalized;
+    for (let i = 0; i < normalized.length; i++) {
+      starts.push(offset + part.index);
+      ends.push(offset + part.index + part[0].length);
+    }
+  }
+  return {text: value, starts, ends};
+}
+
 function tokenKind(value: string): Token['kind'] {
   if (sentenceEnds.test(value) || value === '\r\n') return 'break';
   if (/^\p{Script=Han}$/u.test(value)) return 'han';

@@ -1,0 +1,263 @@
+{
+  "book": "seal-loan-book",
+  "revision": 1,
+  "sources": [
+    {
+      "id": "loan-manifest",
+      "title": "借展清单",
+      "edition": 2
+    },
+    {
+      "id": "copy-note",
+      "title": "复制件制作说明",
+      "edition": 1
+    }
+  ],
+  "entities": [
+    {
+      "id": "tide-work",
+      "kind": "work",
+      "names": {
+        "zh": ["潮纹", "潮纹印"],
+        "fr": ["Marée", "Sceau Marée"]
+      },
+      "sections": ["originals", "case"]
+    },
+    {
+      "id": "artisan-luo",
+      "kind": "person",
+      "names": {
+        "zh": ["罗岑"],
+        "fr": ["Luo Cen"]
+      },
+      "sections": []
+    },
+    {
+      "id": "artisan-rong",
+      "kind": "person",
+      "names": {
+        "zh": ["容山"],
+        "fr": ["Rong Shan"]
+      },
+      "sections": []
+    },
+    {
+      "id": "artisan-lin",
+      "kind": "person",
+      "names": {
+        "zh": ["林岫"],
+        "fr": ["Lin Xiu"]
+      },
+      "sections": []
+    },
+    {
+      "id": "jade",
+      "kind": "material",
+      "names": {
+        "zh": ["青玉"],
+        "fr": ["jade vert", "jadéite"]
+      },
+      "sections": []
+    },
+    {
+      "id": "sandstone",
+      "kind": "material",
+      "names": {
+        "zh": ["砂岩"],
+        "fr": ["grès"]
+      },
+      "sections": []
+    },
+    {
+      "id": "plaster",
+      "kind": "material",
+      "names": {
+        "zh": ["石膏"],
+        "fr": ["plâtre", "platre"]
+      },
+      "sections": []
+    }
+  ],
+  "facts": [
+    {
+      "id": "tide-author",
+      "work": "tide-work",
+      "predicate": "author",
+      "target": "artisan-luo",
+      "polarity": "asserted",
+      "source": "loan-manifest",
+      "quotation": "借展清单 T-001：《潮纹》登记作者为罗岑，原作一枚"
+    },
+    {
+      "id": "tide-material",
+      "work": "tide-work",
+      "predicate": "material",
+      "target": "jade",
+      "polarity": "asserted",
+      "source": "loan-manifest",
+      "quotation": "借展清单 T-001：《潮纹》原作由青玉制成"
+    }
+  ],
+  "objects": [
+    {
+      "id": "obj-tide-original",
+      "role": "original",
+      "work": "tide-work",
+      "names": {
+        "zh": ["潮纹原作"],
+        "fr": ["Original Marée"]
+      },
+      "display": {"section": "case", "slot": "original-case"},
+      "evidence": {
+        "source": "loan-manifest",
+        "quotation": "借展清单 T-001：《潮纹》原作一枚，置于原作专柜"
+      }
+    },
+    {
+      "id": "obj-tide-copy-a",
+      "role": "copy",
+      "work": "tide-work",
+      "names": {
+        "zh": ["潮纹复制件甲"],
+        "fr": ["Copie Marée A"]
+      },
+      "display": {"section": "case", "slot": "vitrine"},
+      "evidence": {
+        "source": "loan-manifest",
+        "quotation": "借展清单：便于观察的复制件共两枚，甲件置于展柜样件位"
+      }
+    },
+    {
+      "id": "obj-tide-copy-b",
+      "role": "copy",
+      "work": "tide-work",
+      "names": {
+        "zh": ["潮纹复制件乙"],
+        "fr": ["Copie Marée B"]
+      },
+      "display": {"section": "case", "slot": "vitrine-right"},
+      "evidence": {
+        "source": "loan-manifest",
+        "quotation": "借展清单：复制件乙件置于展柜右侧展位"
+      }
+    }
+  ],
+  "objectFacts": [
+    {
+      "id": "copy-a-material",
+      "object": "obj-tide-copy-a",
+      "predicate": "material",
+      "target": "sandstone",
+      "polarity": "asserted",
+      "source": "copy-note",
+      "quotation": "复制件甲由砂岩制成，纹理便于近距离观察"
+    },
+    {
+      "id": "copy-a-maker",
+      "object": "obj-tide-copy-a",
+      "predicate": "maker",
+      "target": "artisan-rong",
+      "polarity": "asserted",
+      "source": "copy-note",
+      "quotation": "复制件甲由容山复刻，印面依原作摹刻"
+    },
+    {
+      "id": "copy-b-material",
+      "object": "obj-tide-copy-b",
+      "predicate": "material",
+      "target": "plaster",
+      "polarity": "asserted",
+      "source": "copy-note",
+      "quotation": "复制件乙为石膏翻制，仅作形制观察"
+    },
+    {
+      "id": "copy-b-maker",
+      "object": "obj-tide-copy-b",
+      "predicate": "maker",
+      "target": "artisan-lin",
+      "polarity": "asserted",
+      "source": "copy-note",
+      "quotation": "复制件乙由林岫仿制"
+    }
+  ],
+  "sections": [
+    {"id": "originals", "label": "原作介绍"},
+    {"id": "case", "label": "展柜与复制件"}
+  ],
+  "passages": {
+    "zh": [
+      {
+        "id": "l-z1",
+        "section": "originals",
+        "text": "《潮纹》作者为罗岑。",
+        "required": true,
+        "voice": "catalogue"
+      },
+      {
+        "id": "l-z2",
+        "section": "originals",
+        "text": "《潮纹》材质为青玉。",
+        "required": true,
+        "voice": "catalogue"
+      },
+      {
+        "id": "l-z3",
+        "section": "case",
+        "text": "展柜里的那枚材质为砂岩。",
+        "required": true,
+        "voice": "catalogue"
+      },
+      {
+        "id": "l-z4",
+        "section": "case",
+        "text": "展柜里的那枚复刻者为容山。",
+        "required": true,
+        "voice": "catalogue"
+      },
+      {
+        "id": "l-z5",
+        "section": "case",
+        "text": "展柜右侧的那枚材质为石膏。",
+        "required": true,
+        "voice": "catalogue"
+      }
+    ],
+    "fr": [
+      {
+        "id": "l-f1",
+        "section": "originals",
+        "text": "«Marée» oeuvre de Luo Cen.",
+        "required": true,
+        "voice": "catalogue"
+      },
+      {
+        "id": "l-f2",
+        "section": "originals",
+        "text": "«Marée» a pour matière le jade vert.",
+        "required": true,
+        "voice": "catalogue"
+      },
+      {
+        "id": "l-f3",
+        "section": "case",
+        "text": "La pièce dans la vitrine a pour matière le grès.",
+        "required": true,
+        "voice": "catalogue"
+      },
+      {
+        "id": "l-f4",
+        "section": "case",
+        "text": "«Marée» gravé par Rong Shan.",
+        "required": true,
+        "voice": "catalogue"
+      },
+      {
+        "id": "l-f5",
+        "section": "case",
+        "text": "La copie de droite dans la vitrine est faite de plâtre.",
+        "required": true,
+        "voice": "catalogue"
+      }
+    ]
+  }
+}

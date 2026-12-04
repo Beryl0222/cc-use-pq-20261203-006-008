@@ -7,6 +7,7 @@ export interface MatchCost {
   common: string[];
   sharedNumbers: string[];
   sharedTopics: string[];
+  sharedObjects: string[];
   mismatch: boolean;
   lengthCost: number;
 }
@@ -23,6 +24,7 @@ export function rateMatch(left: readonly Reading[], right: readonly Reading[], r
       common: [],
       sharedNumbers: [],
       sharedTopics: [],
+      sharedObjects: [],
       lengthCost: 0,
       mismatch: false,
     };
@@ -32,20 +34,23 @@ export function rateMatch(left: readonly Reading[], right: readonly Reading[], r
   const common = intersection(a.ids, b.ids);
   const sharedNumbers = intersection(a.numbers, b.numbers);
   const sharedTopics = intersection(a.topics, b.topics);
+  const sharedObjects = intersection(a.objects ?? [], b.objects ?? []);
   const mismatch = a.works.size > 0 && b.works.size > 0 && intersection(a.works, b.works).length === 0;
   const numberMismatch = a.numbers.size > 0 && b.numbers.size > 0 && !sharedNumbers.length;
   const lengthCost = Math.min(2.4, Math.abs(Math.log((a.wordCount + 2) / (b.wordCount + 2))));
   const commonWorks = intersection(a.works, b.works).length;
-  const unrelated = common.length + sharedTopics.length + sharedNumbers.length === 0;
+  const unrelated = common.length + sharedTopics.length + sharedNumbers.length + sharedObjects.length === 0;
   const total = 2.7 + lengthCost + (mismatch ? 5 : 0) + (numberMismatch ? 1.1 : 0) +
     (unrelated ? 1.8 : 0) + (left.length + right.length === 3 ? rules.mergeCost : 0) -
     .85 * Math.min(3, common.length) - .7 * Math.min(2, commonWorks) -
-    .28 * Math.min(3, sharedTopics.length) - .35 * Math.min(2, sharedNumbers.length);
+    .28 * Math.min(3, sharedTopics.length) - .35 * Math.min(2, sharedNumbers.length) -
+    .6 * Math.min(2, sharedObjects.length);
   return {
     total: Math.max(.03, Math.round(total * 1e6) / 1e6),
     common,
     sharedNumbers,
     sharedTopics,
+    sharedObjects,
     lengthCost,
     mismatch,
   };

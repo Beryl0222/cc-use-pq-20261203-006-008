@@ -111,6 +111,7 @@ export interface Signal {
   topics: Set<string>;
   numbers: Set<string>;
   wordCount: number;
+  objects: Set<string>;
 }
 
 export function resolvedMentions(items: readonly Mention[], kind?: EntityKind): Set<string> {

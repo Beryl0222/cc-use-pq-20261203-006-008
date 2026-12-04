@@ -8,6 +8,7 @@ import {report} from './delivery/report.js';
 import {buildRelease, replayRelease} from './delivery/release.js';
 import {assess} from './review/assess.js';
 import {concordance} from './review/concordance.js';
+import {objectIndex} from './review/object-index.js';
 import {search} from './linguistics/search.js';
 import {compareEditions, edition, type Edition} from './review/edition.js';
 import {emptyJournal, head, readJournal, record} from './review/journal.js';
@@ -106,6 +107,21 @@ const commands = {
     return {works: works.map(w => w.work)};
   },
 
+  async 'object-index'(args: string[]) {
+    count(args, 4, 1);
+    const [file, journalFile, request, destination, ruleFile] = args;
+    differentPath(destination, file, journalFile, request, ruleFile);
+    const e = await loadEdition(file, ruleFile);
+    const data = objectIndex(e, await loadJournal(journalFile, e), await inputFile(request));
+    await outputFile(destination, data);
+    return {works: data.works.map(w => w.work), layers: data.works.map(w => ({
+      work: w.work,
+      original: w.layers.original.length,
+      copies: w.layers.copies.map(c => ({object: c.object, statements: c.statements.length})),
+      undetermined: w.layers.undetermined.length,
+    }))};
+  },
+
   async assess(args: string[]) {
     count(args, 3, 1);
     const [file, expectedFile, destination, ruleFile] = args;
@@ -126,6 +142,7 @@ const usage = {
   assess: 'assess BOOK EXAMPLES REPORT [RULES]',
   search: 'search BOOK QUERY REPORT [RULES]',
   concordance: 'concordance BOOK JOURNAL WORKS REPORT [RULES]',
+  'object-index': 'object-index BOOK JOURNAL WORKS REPORT [RULES]',
 };
 
 export async function main(args: string[]) {

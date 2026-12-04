@@ -19,10 +19,12 @@ export function report(edition: Edition, journal: Journal) {
       section: v.passage.section,
       passage: v.passage.id,
       mentions: v.mentions,
+      objectMentions: v.objectMentions,
       claims: v.claims,
       signals: {
         ids: [...v.signal.ids].sort(),
         works: [...v.signal.works].sort(),
+        objects: [...v.signal.objects].sort(),
         topics: [...v.signal.topics].sort(),
         numbers: [...v.signal.numbers].sort(),
         length: v.signal.wordCount,

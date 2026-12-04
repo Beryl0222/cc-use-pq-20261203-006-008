@@ -1,16 +1,19 @@
 
 export type Language = 'zh' | 'fr';
 export type EntityKind = 'work' | 'person' | 'material' | 'form';
-export type Predicate = 'author' | 'material' | 'form';
+export type Predicate = 'author' | 'maker' | 'material' | 'form';
 export type Voice = 'catalogue' | 'quotation';
 export type Polarity = 'asserted' | 'denied' | 'uncertain';
+export type ObjectRole = 'original' | 'copy';
+export type ClaimLayer = 'work' | 'object' | 'undetermined';
 
 export const languages: readonly Language[] = ['zh', 'fr'];
 export const entityKinds: readonly EntityKind[] = ['work', 'person', 'material', 'form'];
-export const predicates: readonly Predicate[] = ['author', 'material', 'form'];
+export const predicates: readonly Predicate[] = ['author', 'maker', 'material', 'form'];
 
 export const targets: Readonly<Record<Predicate, EntityKind>> = {
   author: 'person',
+  maker: 'person',
   material: 'material',
   form: 'form',
 };
@@ -38,6 +41,41 @@ export interface Fact {
   quotation: string;
 }
 
+export interface ObjectDisplay {
+  section: string;
+  slot: string;
+}
+
+export interface RelationEvidence {
+  source: string;
+  quotation: string;
+}
+
+/**
+ * 本次借展中实际出现的实物：role='original' 是作品原作物件，
+ * role='copy' 是为观察/展陈制作的复制件或代用件。
+ * work 指向抽象作品；display 是当前临展的展位槽位，换样只改这里。
+ */
+export interface PhysicalObject {
+  id: string;
+  role: ObjectRole;
+  work: string;
+  names: Record<Language, string[]>;
+  display: ObjectDisplay | null;
+  evidence: RelationEvidence | null;
+}
+
+/** 实物层属性：材料、复刻/制作者、形制等，只对具体物件负责。 */
+export interface ObjectFact {
+  id: string;
+  object: string;
+  predicate: Predicate;
+  target: string;
+  polarity: 'asserted' | 'denied';
+  source: string;
+  quotation: string;
+}
+
 export interface Section {
   id: string;
   label: string;
@@ -57,6 +95,8 @@ export interface Catalogue {
   sources: Source[];
   entities: Entity[];
   facts: Fact[];
+  objects: PhysicalObject[];
+  objectFacts: ObjectFact[];
   sections: Section[];
   passages: Record<Language, Passage[]>;
 }

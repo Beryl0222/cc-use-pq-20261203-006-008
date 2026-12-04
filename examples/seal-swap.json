@@ -1,0 +1,260 @@
+{
+  "book": "seal-loan-book",
+  "revision": 2,
+  "sources": [
+    {
+      "id": "orig-card",
+      "title": "借展原卡（仅载原作事实）",
+      "edition": 1
+    }
+  ],
+  "entities": [
+    {
+      "id": "tide-work",
+      "kind": "work",
+      "names": {
+        "zh": ["潮纹", "潮纹印"],
+        "fr": ["Marée", "Sceau Marée"]
+      },
+      "sections": ["originals", "case"]
+    },
+    {
+      "id": "back-work",
+      "kind": "work",
+      "names": {
+        "zh": ["回澜"],
+        "fr": ["Remous"]
+      },
+      "sections": ["originals", "case"]
+    },
+    {
+      "id": "artisan-luo",
+      "kind": "person",
+      "names": {
+        "zh": ["罗岑"],
+        "fr": ["Luo Cen"]
+      },
+      "sections": []
+    },
+    {
+      "id": "artisan-rong",
+      "kind": "person",
+      "names": {
+        "zh": ["容山"],
+        "fr": ["Rong Shan"]
+      },
+      "sections": []
+    },
+    {
+      "id": "jade",
+      "kind": "material",
+      "names": {
+        "zh": ["青玉"],
+        "fr": ["jade vert", "jadéite"]
+      },
+      "sections": []
+    },
+    {
+      "id": "sandstone",
+      "kind": "material",
+      "names": {
+        "zh": ["砂岩"],
+        "fr": ["grès"]
+      },
+      "sections": []
+    },
+    {
+      "id": "plaster",
+      "kind": "material",
+      "names": {
+        "zh": ["石膏"],
+        "fr": ["plâtre", "platre"]
+      },
+      "sections": []
+    }
+  ],
+  "facts": [
+    {
+      "id": "tide-author-orig",
+      "work": "tide-work",
+      "predicate": "author",
+      "target": "artisan-luo",
+      "polarity": "asserted",
+      "source": "orig-card",
+      "quotation": "借展原卡：《潮纹》原作作者为罗岑"
+    },
+    {
+      "id": "tide-material-orig",
+      "work": "tide-work",
+      "predicate": "material",
+      "target": "jade",
+      "polarity": "asserted",
+      "source": "orig-card",
+      "quotation": "借展原卡：《潮纹》原作材质为青玉"
+    },
+    {
+      "id": "back-author-orig",
+      "work": "back-work",
+      "predicate": "author",
+      "target": "artisan-luo",
+      "polarity": "asserted",
+      "source": "orig-card",
+      "quotation": "借展原卡：同源成套印之一《回澜》原作作者为罗岑"
+    }
+  ],
+  "objects": [
+    {
+      "id": "obj-tide-original",
+      "role": "original",
+      "work": "tide-work",
+      "names": {
+        "zh": ["潮纹原作"],
+        "fr": ["Original Marée"]
+      },
+      "display": null,
+      "evidence": null
+    },
+    {
+      "id": "obj-back-original",
+      "role": "original",
+      "work": "back-work",
+      "names": {
+        "zh": ["回澜原作"],
+        "fr": ["Original Remous"]
+      },
+      "display": null,
+      "evidence": null
+    },
+    {
+      "id": "copy-tide-new",
+      "role": "copy",
+      "work": "tide-work",
+      "names": {
+        "zh": ["潮纹换入代用件"],
+        "fr": ["Copie Marée remplacée"]
+      },
+      "display": {"section": "case", "slot": "vitrine"},
+      "evidence": null
+    },
+    {
+      "id": "copy-back-new",
+      "role": "copy",
+      "work": "back-work",
+      "names": {
+        "zh": ["回澜换入代用件"],
+        "fr": ["Copie Remous remplacée"]
+      },
+      "display": {"section": "case", "slot": "vitrine-right"},
+      "evidence": null
+    }
+  ],
+  "objectFacts": [],
+  "sections": [
+    {"id": "originals", "label": "原作介绍"},
+    {"id": "case", "label": "展柜代用件"}
+  ],
+  "passages": {
+    "zh": [
+      {
+        "id": "o-z1",
+        "section": "originals",
+        "text": "《潮纹》作者为罗岑。",
+        "required": true,
+        "voice": "catalogue"
+      },
+      {
+        "id": "o-z2",
+        "section": "originals",
+        "text": "《潮纹》材质为青玉。",
+        "required": true,
+        "voice": "catalogue"
+      },
+      {
+        "id": "o-z3",
+        "section": "originals",
+        "text": "《回澜》作者为罗岑。",
+        "required": true,
+        "voice": "catalogue"
+      },
+      {
+        "id": "c-z1",
+        "section": "case",
+        "text": "展柜里的那枚材质为砂岩。",
+        "required": true,
+        "voice": "catalogue"
+      },
+      {
+        "id": "c-z2",
+        "section": "case",
+        "text": "展柜右侧的那枚材质为石膏。",
+        "required": true,
+        "voice": "catalogue"
+      },
+      {
+        "id": "c-z3",
+        "section": "case",
+        "text": "展柜右侧的那枚复刻者为容山。",
+        "required": true,
+        "voice": "catalogue"
+      },
+      {
+        "id": "c-z4",
+        "section": "case",
+        "text": "展柜里的那两枚复制件材质说法不一。",
+        "required": false,
+        "voice": "catalogue"
+      }
+    ],
+    "fr": [
+      {
+        "id": "o-f1",
+        "section": "originals",
+        "text": "«Marée» oeuvre de Luo Cen.",
+        "required": true,
+        "voice": "catalogue"
+      },
+      {
+        "id": "o-f2",
+        "section": "originals",
+        "text": "«Marée» a pour matière le jade vert.",
+        "required": true,
+        "voice": "catalogue"
+      },
+      {
+        "id": "o-f3",
+        "section": "originals",
+        "text": "«Remous» oeuvre de Luo Cen.",
+        "required": true,
+        "voice": "catalogue"
+      },
+      {
+        "id": "c-f1",
+        "section": "case",
+        "text": "«Marée» est fait de grès.",
+        "required": true,
+        "voice": "catalogue"
+      },
+      {
+        "id": "c-f2",
+        "section": "case",
+        "text": "«Remous» est fait de plâtre.",
+        "required": true,
+        "voice": "catalogue"
+      },
+      {
+        "id": "c-f3",
+        "section": "case",
+        "text": "«Remous» reproduit par Rong Shan.",
+        "required": true,
+        "voice": "catalogue"
+      },
+      {
+        "id": "c-f4",
+        "section": "case",
+        "text": "Les deux copies dans la vitrine ont un matériau différent.",
+        "required": false,
+        "voice": "catalogue"
+      }
+    ]
+  }
+}
